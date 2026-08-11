@@ -30,12 +30,14 @@ spec:
     spec:
       containers:
         - name: workload
-          image: dsyer/petclinic
+          image: diebuc/spring-petclinic:latest
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: postgres
             - name: SERVICE_BINDING_ROOT
               value: /bindings
+            - name: BPL_JVM_THREAD_COUNT
+              value: "50"
             - name: SPRING_APPLICATION_JSON
               value: |
                 {
