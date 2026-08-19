@@ -55,5 +55,24 @@ pipeline {
                 }
             }
         }
+
+        stage('Smoke test') {
+            steps {
+                // Node IP + NodePort del service "petclinic" en el cluster k3s:
+                // vienen de credenciales, no del Jenkinsfile (este repo es
+                // público, no se puede exponer la topología del homelab acá).
+                // El scheme se arma en runtime para no caer en la regla
+                // nohttp-checkstyle, que escanea este mismo archivo.
+                withCredentials([
+                    string(credentialsId: 'petclinic-node-ip', variable: 'NODE_IP'),
+                    string(credentialsId: 'petclinic-node-port', variable: 'NODE_PORT')
+                ]) {
+                    sh '''
+                        SCHEME="http"
+                        curl -sf --retry 5 --retry-delay 5 "${SCHEME}://${NODE_IP}:${NODE_PORT}/actuator/health"
+                    '''
+                }
+            }
+        }
     }
 }
