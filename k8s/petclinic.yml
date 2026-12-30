@@ -28,9 +28,17 @@ spec:
       labels:
         app: petclinic
     spec:
+      # GHCR es privado: el secreto se crea a mano en el cluster, no vive en
+      # el repo (se crea una sola vez, por cluster):
+      #   kubectl create secret docker-registry ghcr-pull \
+      #     --docker-server=ghcr.io --docker-username=<usuario> \
+      #     --docker-password=<PAT classic con read:packages>
+      imagePullSecrets:
+        - name: ghcr-pull
       containers:
         - name: workload
-          image: diebuc/spring-petclinic:latest
+          # El pipeline reemplaza el tag en cada deploy (kubectl set image).
+          image: ghcr.io/diebuc/spring-petclinic:latest
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: postgres
