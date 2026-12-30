@@ -23,8 +23,11 @@ pipeline {
 
         stage('Build image') {
             steps {
+                // build-image corre el ciclo hasta package, que incluye surefire:
+                // sin -DskipTests repetia los 73 tests que ya paso el stage Test
+                // (cerca de un minuto y la mitad del log).
                 sh """
-                    ./mvnw -s ${MAVEN_SETTINGS} spring-boot:build-image \
+                    ./mvnw -s ${MAVEN_SETTINGS} spring-boot:build-image -DskipTests \
                         -Dspring-boot.build-image.imageName=${IMAGE_NAME}:${IMAGE_TAG}
                 """
             }
