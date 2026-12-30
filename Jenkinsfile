@@ -2,7 +2,10 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME = "diebuc/spring-petclinic"
+        // GHCR en lugar de Docker Hub: la imagen queda privada (los paquetes
+        // nuevos de GHCR nacen privados) y al lado del repo. k3s la baja con
+        // el imagePullSecret "ghcr-pull", ver k8s/petclinic.yml.
+        IMAGE_NAME = "ghcr.io/diebuc/spring-petclinic"
         IMAGE_TAG  = "${env.BUILD_NUMBER}"
         DEPLOYMENT = "petclinic"
         CONTAINER  = "workload"
@@ -35,13 +38,18 @@ pipeline {
 
         stage('Push image') {
             steps {
+                // ghcr-creds: usuario de GitHub + PAT classic con write:packages.
+                // El logout va en un trap: el agente comparte el daemon de Docker
+                // del host, y sin logout el token queda guardado en el
+                // config.json del agente para cualquier build que venga despues.
                 withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub-creds',
-                    usernameVariable: 'DOCKERHUB_USER',
-                    passwordVariable: 'DOCKERHUB_TOKEN'
+                    credentialsId: 'ghcr-creds',
+                    usernameVariable: 'GHCR_USER',
+                    passwordVariable: 'GHCR_TOKEN'
                 )]) {
                     sh '''
-                        echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
+                        echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+                        trap 'docker logout ghcr.io >/dev/null' EXIT
                         docker push ${IMAGE_NAME}:${IMAGE_TAG}
                     '''
                 }
